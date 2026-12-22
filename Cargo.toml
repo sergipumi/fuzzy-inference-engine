@@ -1,0 +1,11 @@
+[package]
+name = "fuzzy-inference-engine"
+version = "0.1.0"
+edition = "2024"
+description = "A fuzzy inference engine for Rust."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/sergipumi/fuzzy-inference-engine"
+keywords = ["fuzzy", "fuzzy-logic", "mamdani", "inference", "fuzzy-sets"]
+categories = ["mathematics", "science", "algorithms"]
+
+[dependencies]
