@@ -1,4 +1,5 @@
 //! Membership functions that map a crisp value to a degree of membership in [0, 1].
+use crate::Error;
 
 /// A triangular membership function defined by three points `a <= b <= c`.
 ///
@@ -13,8 +14,19 @@ pub struct Triangular {
 
 impl Triangular {
     /// Creates a triangular membership function with vertices `a`, `b` and `c`.
-    pub fn new(a: f64, b: f64, c: f64) -> Self {
-        Self { a, b, c }
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::NonFiniteParameter`] if any parameter is NaN or infinite,
+    /// and [`Error::UnorderedParameters`] if `a <= b <= c` does not hold.
+    pub fn new(a: f64, b: f64, c: f64) -> Result<Self, Error> {
+        if !(a.is_finite() && b.is_finite() && c.is_finite()) {
+            return Err(Error::NonFiniteParameter);
+        }
+        if !(a <= b && b <= c) {
+            return Err(Error::UnorderedParameters);
+        }
+        Ok(Self { a, b, c })
     }
 
     /// Returns the degree of membership of `x`, a value in `[0, 1]`.
@@ -45,8 +57,18 @@ pub struct Trapezoidal {
 
 impl Trapezoidal {
     /// Creates a trapezoidal membership function with vertices `a`, `b`, `c` and `d`.
-    pub fn new(a: f64, b: f64, c: f64, d: f64) -> Self {
-        Self { a, b, c, d }
+    /// # Errors
+    ///
+    /// Returns [`Error::NonFiniteParameter`] if any parameter is NaN or infinite,
+    /// and [`Error::UnorderedParameters`] if `a <= b <= c <= d` does not hold.
+    pub fn new(a: f64, b: f64, c: f64, d: f64) -> Result<Self, Error> {
+        if !(a.is_finite() && b.is_finite() && c.is_finite() && d.is_finite()) {
+            return Err(Error::NonFiniteParameter);
+        }
+        if !(a <= b && b <= c && c <= d) {
+            return Err(Error::UnorderedParameters);
+        }
+        Ok(Self { a, b, c, d })
     }
 
     /// Returns the degree of membership of `x`, a value in `[0, 1]`.
@@ -69,39 +91,59 @@ mod tests {
 
     #[test]
     fn triangular_is_one_at_peak() {
-        let t = Triangular::new(15.0, 22.0, 30.0);
+        let t = Triangular::new(15.0, 22.0, 30.0).unwrap();
         assert_eq!(t.membership(22.0), 1.0);
     }
 
     #[test]
     fn triangular_is_zero_outside_support() {
-        let t = Triangular::new(15.0, 22.0, 30.0);
+        let t = Triangular::new(15.0, 22.0, 30.0).unwrap();
         assert_eq!(t.membership(10.0), 0.0);
         assert_eq!(t.membership(30.0), 0.0);
     }
 
     #[test]
     fn triangular_rising_and_falling_edges() {
-        let t = Triangular::new(15.0, 22.0, 30.0);
+        let t = Triangular::new(15.0, 22.0, 30.0).unwrap();
         assert!((t.membership(18.0) - 3.0 / 7.0).abs() < 1e-12);
         assert_eq!(t.membership(26.0), 0.5);
     }
 
     #[test]
     fn triangular_with_vertical_left_side() {
-        let t = Triangular::new(0.0, 0.0, 5.0);
+        let t = Triangular::new(0.0, 0.0, 5.0).unwrap();
         assert_eq!(t.membership(0.0), 1.0);
     }
 
     #[test]
     fn triangular_with_vertical_right_side() {
-        let t = Triangular::new(26.0, 40.0, 40.0);
+        let t = Triangular::new(26.0, 40.0, 40.0).unwrap();
         assert_eq!(t.membership(40.0), 1.0);
     }
 
     #[test]
+    fn triangular_rejects_unordered_parameters() {
+        assert_eq!(
+            Triangular::new(30.0, 22.0, 15.0),
+            Err(Error::UnorderedParameters)
+        );
+    }
+
+    #[test]
+    fn triangular_rejects_non_finite_parameters() {
+        assert_eq!(
+            Triangular::new(f64::NAN, 22.0, 30.0),
+            Err(Error::NonFiniteParameter)
+        );
+        assert_eq!(
+            Triangular::new(15.0, f64::INFINITY, 30.0),
+            Err(Error::NonFiniteParameter)
+        );
+    }
+
+    #[test]
     fn trapezoidal_is_one_on_plateau() {
-        let t = Trapezoidal::new(15.0, 20.0, 25.0, 30.0);
+        let t = Trapezoidal::new(15.0, 20.0, 25.0, 30.0).unwrap();
         assert_eq!(t.membership(20.0), 1.0);
         assert_eq!(t.membership(22.0), 1.0);
         assert_eq!(t.membership(25.0), 1.0);
@@ -109,7 +151,7 @@ mod tests {
 
     #[test]
     fn trapezoidal_is_zero_outside_support() {
-        let t = Trapezoidal::new(15.0, 20.0, 25.0, 30.0);
+        let t = Trapezoidal::new(15.0, 20.0, 25.0, 30.0).unwrap();
         assert_eq!(t.membership(10.0), 0.0);
         assert_eq!(t.membership(15.0), 0.0);
         assert_eq!(t.membership(30.0), 0.0);
@@ -118,20 +160,40 @@ mod tests {
 
     #[test]
     fn trapezoidal_rising_and_falling_edges() {
-        let t = Trapezoidal::new(15.0, 20.0, 25.0, 30.0);
+        let t = Trapezoidal::new(15.0, 20.0, 25.0, 30.0).unwrap();
         assert_eq!(t.membership(17.5), 0.5);
         assert!((t.membership(27.0) - 0.6).abs() < 1e-12);
     }
 
     #[test]
     fn trapezoidal_with_vertical_left_side() {
-        let t = Trapezoidal::new(0.0, 0.0, 10.0, 18.0);
+        let t = Trapezoidal::new(0.0, 0.0, 10.0, 18.0).unwrap();
         assert_eq!(t.membership(0.0), 1.0);
     }
 
     #[test]
     fn trapezoidal_with_vertical_right_side() {
-        let t = Trapezoidal::new(26.0, 34.0, 40.0, 40.0);
+        let t = Trapezoidal::new(26.0, 34.0, 40.0, 40.0).unwrap();
         assert_eq!(t.membership(40.0), 1.0);
+    }
+
+    #[test]
+    fn trapezoidal_rejects_unordered_parameters() {
+        assert_eq!(
+            Trapezoidal::new(15.0, 25.0, 20.0, 30.0),
+            Err(Error::UnorderedParameters)
+        );
+    }
+
+    #[test]
+    fn trapezoidal_rejects_non_finite_parameters() {
+        assert_eq!(
+            Trapezoidal::new(f64::NAN, 20.0, 25.0, 30.0),
+            Err(Error::NonFiniteParameter)
+        );
+        assert_eq!(
+            Trapezoidal::new(15.0, 20.0, 25.0, f64::NEG_INFINITY),
+            Err(Error::NonFiniteParameter)
+        );
     }
 }
