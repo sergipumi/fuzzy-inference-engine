@@ -3,7 +3,7 @@
 use crate::Error;
 
 /// A function that maps a crisp value to a degree of membership in `[0, 1]`.
-pub trait MembershipFunction {
+pub trait MembershipFunction: std::fmt::Debug {
     /// Returns the degree of membership of `x`, a value in `[0, 1]`.
     fn membership(&self, x: f64) -> f64;
 }

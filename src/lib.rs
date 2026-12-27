@@ -4,4 +4,5 @@
 
 mod error;
 pub mod membership;
+pub mod variable;
 pub use error::Error;
