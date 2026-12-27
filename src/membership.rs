@@ -1,5 +1,12 @@
 //! Membership functions that map a crisp value to a degree of membership in [0, 1].
+
 use crate::Error;
+
+/// A function that maps a crisp value to a degree of membership in `[0, 1]`.
+pub trait MembershipFunction {
+    /// Returns the degree of membership of `x`, a value in `[0, 1]`.
+    fn membership(&self, x: f64) -> f64;
+}
 
 /// A triangular membership function defined by three points `a <= b <= c`.
 ///
@@ -28,9 +35,10 @@ impl Triangular {
         }
         Ok(Self { a, b, c })
     }
+}
 
-    /// Returns the degree of membership of `x`, a value in `[0, 1]`.
-    pub fn membership(&self, x: f64) -> f64 {
+impl MembershipFunction for Triangular {
+    fn membership(&self, x: f64) -> f64 {
         if x < self.a || x > self.c {
             0.0
         } else if x == self.b {
@@ -57,6 +65,7 @@ pub struct Trapezoidal {
 
 impl Trapezoidal {
     /// Creates a trapezoidal membership function with vertices `a`, `b`, `c` and `d`.
+    ///
     /// # Errors
     ///
     /// Returns [`Error::NonFiniteParameter`] if any parameter is NaN or infinite,
@@ -70,9 +79,10 @@ impl Trapezoidal {
         }
         Ok(Self { a, b, c, d })
     }
+}
 
-    /// Returns the degree of membership of `x`, a value in `[0, 1]`.
-    pub fn membership(&self, x: f64) -> f64 {
+impl MembershipFunction for Trapezoidal {
+    fn membership(&self, x: f64) -> f64 {
         if x < self.a || x > self.d {
             0.0
         } else if x >= self.b && x <= self.c {
@@ -195,5 +205,15 @@ mod tests {
             Trapezoidal::new(15.0, 20.0, 25.0, f64::NEG_INFINITY),
             Err(Error::NonFiniteParameter)
         );
+    }
+
+    #[test]
+    fn membership_functions_share_a_common_trait() {
+        let terms: Vec<Box<dyn MembershipFunction>> = vec![
+            Box::new(Trapezoidal::new(0.0, 0.0, 10.0, 18.0).unwrap()),
+            Box::new(Triangular::new(15.0, 22.0, 30.0).unwrap()),
+        ];
+        let degrees: Vec<f64> = terms.iter().map(|t| t.membership(22.0)).collect();
+        assert_eq!(degrees, vec![0.0, 1.0]);
     }
 }
