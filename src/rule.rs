@@ -72,6 +72,48 @@ impl Antecedent {
     }
 }
 
+/// A fuzzy rule: IF the antecedent holds THEN the output variable takes the output term.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Rule {
+    antecedent: Antecedent,
+    output_variable: String,
+    output_term: String,
+}
+
+impl Rule {
+    /// Creates a complete Rule (Antecedent + Consequent).
+    ///
+    /// Creates a rule from its antecedent and its consequent, "`output_variable` IS `output_term`".
+    pub fn new(antecedent: Antecedent, output_variable: &str, output_term: &str) -> Self {
+        Self {
+            antecedent,
+            output_variable: output_variable.to_string(),
+            output_term: output_term.to_string(),
+        }
+    }
+    /// Returns the name of the output variable.
+    pub fn output_variable(&self) -> &str {
+        &self.output_variable
+    }
+    /// Returns the name of the output variable.
+    pub fn output_term(&self) -> &str {
+        &self.output_term
+    }
+    /// Returns the name of the output variable.
+    pub fn antecedent(&self) -> &Antecedent {
+        &self.antecedent
+    }
+    /// Returns the firing strength of the rule: the degree to which its antecedent holds.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::UnknownTerm`] if the antecedent refers to a variable or term
+    /// that has no entry in `degrees`.
+    pub fn strength(&self, degrees: &Degrees) -> Result<f64, Error> {
+        self.antecedent.strength(degrees)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,5 +160,17 @@ mod tests {
                 term: "excellent".to_string(),
             })
         );
+    }
+
+    #[test]
+    fn rule_strength_comes_from_its_antecedent() {
+        let degrees = tipping_degrees();
+        let rule = Rule::new(
+            Antecedent::is("service", "good").and(Antecedent::is("food", "good")),
+            "tip",
+            "high",
+        );
+        assert_eq!(rule.strength(&degrees), Ok(0.3));
+        assert_eq!(rule.output_term(), "high");
     }
 }
