@@ -11,6 +11,13 @@ pub enum Error {
     UnorderedParameters,
     /// The universe of discourse is not a finite range with `min < max`.
     InvalidUniverse,
+    /// A rule refers to a variable or a term that has no degree.
+    UnknownTerm {
+        /// The name of the variable.
+        variable: String,
+        /// The name of the term.
+        term: String,
+    },
 }
 
 impl fmt::Display for Error {
@@ -27,6 +34,9 @@ impl fmt::Display for Error {
             }
             Self::InvalidUniverse => {
                 write!(f, "the universe must be a finite range with min < max")
+            }
+            Self::UnknownTerm { variable, term } => {
+                write!(f, "unknown term `{term}` for variable `{variable}`")
             }
         }
     }
