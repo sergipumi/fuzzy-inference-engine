@@ -91,6 +91,8 @@ Licensed under either of
 
 at your option.
 
-### Contribution
+### Contributing
 
 Contributions are welcome! Feel free to open an issue or a pull request, whether it is a bug fix, an improvement to the code or the documentation, or one of the planned features listed above. For larger changes, please open an issue first.
+
+By contributing, you agree that your contributions will be licensed under the same terms as the project: MIT OR Apache-2.0.
