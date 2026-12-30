@@ -18,6 +18,13 @@ pub enum Error {
         /// The name of the term.
         term: String,
     },
+    /// No value was given for an input variable.
+    MissingInput {
+        /// The name of the input variable.
+        variable: String,
+    },
+    /// No rule fired, so the output is undefined.
+    NoRuleFired,
 }
 
 impl fmt::Display for Error {
@@ -38,6 +45,10 @@ impl fmt::Display for Error {
             Self::UnknownTerm { variable, term } => {
                 write!(f, "unknown term `{term}` for variable `{variable}`")
             }
+            Self::MissingInput { variable } => {
+                write!(f, "no value was given for input variable `{variable}`")
+            }
+            Self::NoRuleFired => write!(f, "no rule fired, so the output is undefined"),
         }
     }
 }

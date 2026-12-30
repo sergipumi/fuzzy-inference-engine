@@ -81,6 +81,11 @@ impl LinguisticVariable {
             .map(|term| (term.name(), term.membership(x)))
             .collect()
     }
+
+    /// Returns the term with the given name, if the variable has one.
+    pub fn term(&self, name: &str) -> Option<&Term> {
+        self.terms.iter().find(|term| term.name() == name)
+    }
 }
 
 #[cfg(test)]
